@@ -1,0 +1,5 @@
+comment_width = 150
+format_code_in_doc_comments = true
+max_width = 150
+unstable_features = true
+wrap_comments = true

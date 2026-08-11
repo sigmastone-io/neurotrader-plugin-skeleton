@@ -1,0 +1,8 @@
+/target
+
+# Committed rather than ignored: this crate produces a binary the engine loads, so which versions it
+# was built against is part of what makes a build reproducible.
+!Cargo.lock
+
+**/*.rs.bk
+*.pdb

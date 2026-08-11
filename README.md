@@ -1,0 +1,109 @@
+# NeuroTrader plugin skeleton
+
+A starting point for a NeuroTrader algorithm plugin: a `cdylib` that implements one algorithm and
+exports the symbols the engine loads it through.
+
+Copy this crate, replace `src/trend.rs` with your strategy, give it a fresh id, build it, and
+register the path with a running engine.
+
+## What is actually in here
+
+| File | What it is for |
+|---|---|
+| `src/lib.rs` | The `export_algorithms!` invocation. This is the entire FFI. |
+| `src/trend.rs` | The example algorithm, written to use every hook once. |
+| `Cargo.toml` | `crate-type = ["cdylib"]`, and the reason `panic = "abort"` must not be set. |
+
+## Building
+
+```bash
+cargo build --release
+```
+
+The artifact is `target/release/neurotrader_plugin_skeleton.{dll,so,dylib}` depending on the
+platform. **A plugin is loaded into the engine's own process**, so it must be built for the same
+target triple as the engine; registration checks this and refuses a mismatch.
+
+Formatting requires nightly, because `rustfmt.toml` sets unstable options that stable silently
+declines while exiting successfully:
+
+```bash
+cargo +nightly fmt
+```
+
+## Writing your own
+
+Three things to change, in order.
+
+**Give it an id.** `TrendAlgorithm::id()` returns a UUID you choose once and never change. It is the
+durable name for the algorithm in a runner's saved configuration, in a finished run's `info.json`,
+and in the API — which is why the author picks it rather than the engine. An engine-minted id would
+be per-installation, and a runner built on one machine would not resolve on another. Generate a fresh
+one; registering a library whose id is already registered is refused outright.
+
+**Implement `setup` and `step`.** Not `initialize` and `run` — those are *provided*, and each does
+one thing before handing over: `initialize` builds the indicators you declared, so `setup` can
+already resolve its handles, and `run` feeds them the current candle, so `step` reads values that
+include it. Overriding a provided one instead of implementing its required half is the way to
+silently lose every indicator.
+
+**Declare the indicators you need, and compute none of them.** `indicators()` returns a JSON
+document naming what you want; the SDK builds them, feeds them, saves them across a pause and hands
+you values by handle. The engine never learns what a moving average is, and neither does your `step`.
+Warm-up belongs to the indicator: a value is `NaN` until its window is full, never `0.0`, which would
+be a plausible reading.
+
+### Publishing more than one algorithm
+
+Name them all in the one invocation:
+
+```rust
+neurotrader_sdk::export_algorithms!(TrendAlgorithm, MeanReversionAlgorithm, BreakoutAlgorithm);
+```
+
+The manifest carries all of them and the engine registers them one at a time. They are addressed by
+id rather than by position, so the order here is not part of anything.
+
+## Rules the engine cannot enforce for you
+
+These are not style advice. Each one is something the boundary genuinely cannot check, where getting
+it wrong produces a failure that looks like something else.
+
+**Never set `panic = "abort"`.** Every export catches unwinds and reports them as a status code,
+because unwinding across `extern "C"` is undefined behaviour. An abort has no unwind to catch, so a
+panic in your algorithm takes the entire engine down with it. Nothing in the manifest can detect the
+setting.
+
+**Draw randomness only from the seed you are given.** `Adapter::seed` is called once, before
+`initialize`, with a value derived from the run's own seed — which is recorded, so a run that draws
+only from it can be replayed exactly. `rand::rng()` and the clock make a run unrepeatable, and
+nothing at this boundary can stop them. If you keep a generator, save its *cursor* in `store_state`:
+a resumed run is handed the same seed again, not a fresh one, so re-seeding alone would replay every
+draw the run had already made.
+
+**Anything in a `static` is shared by every instance in the process.** One library is loaded once,
+and two concurrent runs — or one multi-simulation — may hold several instances of your algorithm at
+the same time. An instance's own state needs no synchronization, because the engine guarantees at
+most one thread inside a given instance at a time. A global is yours to synchronize.
+
+**Your plugin runs with the engine's memory and the engine's privileges.** There is no sandbox, no
+timeout on `step`, and no memory limit. That is inherent to in-process native plugins.
+
+## Logging
+
+Log through `neurotrader_sdk::tracing`, not a direct `tracing` dependency, and only under
+`targets::ALGORITHM`.
+
+Both halves matter. A dynamic library gets its own copy of `tracing`'s global dispatcher, so linking
+the crate yourself means your events reach a second, unconfigured subscriber and are never seen. And
+the engine builds its filter from a fixed list of targets, so an event under any other target is
+dropped even once it arrives.
+
+## Registering it
+
+Registration is by **path**. The engine does not copy or store the binary; it records where the
+library is, reads its manifest, and loads it at every startup from that same path.
+
+The practical consequence is that the iteration loop is **rebuild in place, then restart the
+engine.** A loaded library is never unloaded — `dlclose` while an instance is alive is a crash — so
+a rebuilt plugin is picked up by the next start. You do not re-register it and do not need to.

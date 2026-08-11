@@ -1,0 +1,5 @@
+[net]
+# The SDK is fetched over SSH while it is still a private repository; cargo's built-in git client
+# cannot use the machine's key or agent, so it shells out to `git` instead. This line becomes
+# unnecessary once the SDK is published.
+git-fetch-with-cli = true
