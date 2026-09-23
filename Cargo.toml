@@ -12,8 +12,8 @@ features = ["derive"]
 version = "1.0.228"
 
 [dependencies.neurotrader-sdk]
-branch = "feature/plugin-abi"
-git = "ssh://git@github.com/soroush/neurotrader-sdk.git"
+branch = "dev"
+git = "ssh://git@github.com/ametis-io/neurotrader-sdk.git"
 
 [lib]
 name = "neurotrader_plugin_skeleton"

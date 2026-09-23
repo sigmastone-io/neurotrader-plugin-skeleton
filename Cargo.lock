@@ -154,7 +154,7 @@ dependencies = [
 [[package]]
 name = "id-type"
 version = "0.1.0"
-source = "git+ssh://git@github.com/soroush/id-type.git?branch=dev#704c7ea184fac551dd2937627d55519d6c2dfb02"
+source = "git+ssh://git@github.com/ametis-io/id-type.git?branch=dev#7f4993bb49e7c715dee6e2d96c08b166a949fd85"
 dependencies = [
  "serde",
  "uuid",
@@ -198,7 +198,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 [[package]]
 name = "neurotrader-market-data"
 version = "0.0.1"
-source = "git+ssh://git@github.com/soroush/neurotrader-market-data.git?branch=build-time-catalog#ced222695cead3c04b43d76a6426ddbae5eec44f"
+source = "git+ssh://git@github.com/ametis-io/neurotrader-market-data.git?branch=dev#d8a7bc5b2fef25a39a782572446d51bbbbdc8916"
 dependencies = [
  "id-type",
  "serde",
@@ -218,7 +218,7 @@ dependencies = [
 [[package]]
 name = "neurotrader-sdk"
 version = "0.1.0"
-source = "git+ssh://git@github.com/soroush/neurotrader-sdk.git?branch=feature%2Fplugin-abi#3e56f567c31c3e22a58acc034639dadfb4ac220a"
+source = "git+ssh://git@github.com/ametis-io/neurotrader-sdk.git?branch=dev#12741e0813aa2a0be055a436b86039364a5d61c7"
 dependencies = [
  "chrono",
  "dyn-clone",
