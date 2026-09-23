@@ -1,0 +1,53 @@
+name: Rust
+
+on:
+  push:
+    branches: [ "dev" ]
+  pull_request:
+    branches: [ "dev" ]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+
+    runs-on: [ self-hosted, Linux, X64 ]
+
+    steps:
+    - uses: actions/checkout@v7
+
+    # The SDK and what it pulls in (neurotrader-market-data, id-type) are private git dependencies.
+    # They come over HTTPS with a short-lived installation token of the CI app, scoped to exactly
+    # these repositories and `contents: read`. Cargo shells out to git (`.cargo/config.toml`), so
+    # rewriting the SSH prefix is all it takes.
+    - uses: actions/create-github-app-token@v2
+      id: app-token
+      with:
+        app-id: ${{ vars.CI_APP_ID }}
+        private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+        owner: ametis-io
+        repositories: neurotrader-sdk,neurotrader-market-data,id-type
+
+    - name: Fetch our private crates over HTTPS with the app token
+      env:
+        TOKEN: ${{ steps.app-token.outputs.token }}
+      run: git config --global url."https://x-access-token:${TOKEN}@github.com/ametis-io/".insteadOf "ssh://git@github.com/ametis-io/"
+
+    - name: Check formatting
+      run: cargo fmt --check
+
+    - name: Clippy
+      run: cargo clippy --all-targets -- -D warnings
+
+    # The release profile is what a plugin ships as, and it carries `panic = "unwind"`, which the
+    # exports rely on to turn a panic into a status code.
+    - name: Build
+      run: cargo build --release --verbose
+
+    - name: Run tests
+      run: cargo test --verbose
