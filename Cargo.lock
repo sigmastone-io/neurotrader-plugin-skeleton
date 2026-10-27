@@ -198,7 +198,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 [[package]]
 name = "neurotrader-market-data"
 version = "0.0.1"
-source = "git+ssh://git@github.com/ametis-io/neurotrader-market-data.git?branch=dev#44ce2b95aea34ae1c684a398cad0c86a88b3af46"
+source = "git+ssh://git@github.com/ametis-io/neurotrader-market-data.git?branch=dev#111ae36a6e4eaa3027b9302980a87f9c60ff7123"
 dependencies = [
  "id-type",
  "serde",
@@ -218,7 +218,6 @@ dependencies = [
 [[package]]
 name = "neurotrader-sdk"
 version = "0.1.0"
-source = "git+ssh://git@github.com/ametis-io/neurotrader-sdk.git?branch=dev#0b7fdc58b9796b3c90fbdacdd271a90ad1a3a214"
 dependencies = [
  "chrono",
  "dyn-clone",
