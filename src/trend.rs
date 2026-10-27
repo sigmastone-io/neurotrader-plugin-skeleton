@@ -215,7 +215,13 @@ impl Adapter for TrendAlgorithm {
     }
 
     /// One candle in, the actions it wants out.
-    fn step(&mut self, holdings: &HashMap<AssetId, Holding>, open_orders: &[Order], market_state: &HashMap<TickerId, OHLC>) -> Vec<Action> {
+    fn step(
+        &mut self,
+        holdings: &HashMap<AssetId, Holding>,
+        open_orders: &[Order],
+        market_state: &HashMap<TickerId, OHLC>,
+        _account: &AccountView,
+    ) -> Vec<Action> {
         let (Some(handle), Some((ticker, base, quote))) = (self.trend, self.pair) else {
             tracing::warn!(target: targets::ALGORITHM, "Trend: stepped before setup; skipping.");
             return vec![];
