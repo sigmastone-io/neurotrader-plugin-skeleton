@@ -13,7 +13,7 @@ version = "1.0.229"
 
 [dependencies.neurotrader-sdk]
 branch = "dev"
-git = "ssh://git@github.com/ametis-io/neurotrader-sdk.git"
+git = "ssh://git@github.com/sigmastone-io/neurotrader-sdk.git"
 
 [lib]
 name = "neurotrader_plugin_skeleton"

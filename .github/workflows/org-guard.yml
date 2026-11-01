@@ -1,0 +1,26 @@
+name: Organization name
+
+# The GitHub organization was renamed from ametis-io to sigmastone-io on 2026-11-01. The old name
+# is free for anyone to claim, and once claimed, a build that still names it would fetch someone
+# else's code or image. Fail on any such reference in a file a build reads; prose may keep old links.
+
+on:
+  push:
+    branches: [ "dev" ]
+  pull_request:
+    branches: [ "dev" ]
+
+jobs:
+  guard:
+
+    runs-on: [ self-hosted, Linux, X64 ]
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: No reference to the old organization
+      run: |
+        if git grep -nIE '(github\.com[/:]|ghcr\.io/)ametis-io/' -- ':!*.md' ':!.github/workflows/org-guard.yml'; then
+          echo "::error::The lines above name github.com/ametis-io or ghcr.io/ametis-io; use sigmastone-io."
+          exit 1
+        fi

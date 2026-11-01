@@ -30,13 +30,13 @@ jobs:
       with:
         app-id: ${{ vars.CI_APP_ID }}
         private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
-        owner: ametis-io
+        owner: sigmastone-io
         repositories: neurotrader-sdk,neurotrader-market-data,id-type
 
     - name: Fetch our private crates over HTTPS with the app token
       env:
         TOKEN: ${{ steps.app-token.outputs.token }}
-      run: git config --global url."https://x-access-token:${TOKEN}@github.com/ametis-io/".insteadOf "ssh://git@github.com/ametis-io/"
+      run: git config --global url."https://x-access-token:${TOKEN}@github.com/sigmastone-io/".insteadOf "ssh://git@github.com/sigmastone-io/"
 
     - name: Check formatting
       run: cargo fmt --check
