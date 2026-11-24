@@ -8,6 +8,8 @@ on:
   workflow_dispatch:
 
 env:
+  # sccache cannot cache incremental compilation.
+  CARGO_INCREMENTAL: 0
   CARGO_TERM_COLOR: always
 
 permissions:
@@ -37,6 +39,15 @@ jobs:
       env:
         TOKEN: ${{ steps.app-token.outputs.token }}
       run: git config --global url."https://x-access-token:${TOKEN}@github.com/sigmastone-io/".insteadOf "ssh://git@github.com/sigmastone-io/"
+
+    # The runner host may have a build cache (BUILD_CACHE_URL). When it answers, compile
+    # through sccache with it as the store; on a runner without one this does nothing.
+    - name: Use the build cache when this runner has one
+      run: |
+        if [ -n "${BUILD_CACHE_URL:-}" ] && curl -fsS -m 3 -o /dev/null "$BUILD_CACHE_URL/index/config.json"; then
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          echo "SCCACHE_WEBDAV_ENDPOINT=$BUILD_CACHE_URL/sccache/" >> "$GITHUB_ENV"
+        fi
 
     - name: Check formatting
       run: cargo fmt --check
