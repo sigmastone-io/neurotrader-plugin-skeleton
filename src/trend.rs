@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Sigmastone OÜ
+// SPDX-License-Identifier: MIT-0
+
 //! The example algorithm: long while the price is above its own moving average, flat below it.
 //!
 //! Deliberately a simple rule, because the point of this file is the *shape* rather than the

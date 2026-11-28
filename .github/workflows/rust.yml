@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Sigmastone OÜ
+# SPDX-License-Identifier: MIT-0
+
 name: Rust
 
 on:
@@ -23,10 +26,9 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
-    # The SDK and what it pulls in (neurotrader-market-data, id-type) are private git dependencies.
-    # They come over HTTPS with a short-lived installation token of the CI app, scoped to exactly
-    # these repositories and `contents: read`. Cargo shells out to git (`.cargo/config.toml`), so
-    # rewriting the SSH prefix is all it takes.
+    # The sibling crates are fetched over HTTPS. While they are private, a short-lived installation
+    # token of the CI app, scoped to exactly these repositories and `contents: read`, is added to
+    # that address for this job only, through git's environment rather than its global config.
     - uses: actions/create-github-app-token@v2
       id: app-token
       with:
@@ -35,10 +37,14 @@ jobs:
         owner: sigmastone-io
         repositories: neurotrader-sdk,neurotrader-market-data,id-type
 
-    - name: Fetch our private crates over HTTPS with the app token
+    - name: Fetch the sibling crates with the app token
       env:
         TOKEN: ${{ steps.app-token.outputs.token }}
-      run: git config --global url."https://x-access-token:${TOKEN}@github.com/sigmastone-io/".insteadOf "ssh://git@github.com/sigmastone-io/"
+      run: |
+        echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
+        echo "GIT_CONFIG_COUNT=1" >> "$GITHUB_ENV"
+        echo "GIT_CONFIG_KEY_0=url.https://x-access-token:${TOKEN}@github.com/sigmastone-io/.insteadOf" >> "$GITHUB_ENV"
+        echo "GIT_CONFIG_VALUE_0=https://github.com/sigmastone-io/" >> "$GITHUB_ENV"
 
     # The runner host may have a build cache (BUILD_CACHE_URL). When it answers, compile
     # through sccache with it as the store; on a runner without one this does nothing.

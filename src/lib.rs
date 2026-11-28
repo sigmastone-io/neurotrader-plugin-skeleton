@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Sigmastone OÜ
+// SPDX-License-Identifier: MIT-0
+
 //! A starting point for a NeuroTrader algorithm plugin.
 //!
 //! Copy this crate, replace the algorithm in [`trend`] with your own, and give it a fresh

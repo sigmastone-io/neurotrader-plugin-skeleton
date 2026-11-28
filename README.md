@@ -107,3 +107,10 @@ library is, reads its manifest, and loads it at every startup from that same pat
 The practical consequence is that the iteration loop is **rebuild in place, then restart the
 engine.** A loaded library is never unloaded — `dlclose` while an instance is alive is a crash — so
 a rebuilt plugin is picked up by the next start. You do not re-register it and do not need to.
+
+## Licence
+
+The skeleton is licensed under the [MIT No Attribution License](LICENSE) (MIT-0): copy it, change it,
+and license the plugin you build from it however you choose, with no notice to keep. The SPDX lines
+at the top of each file are there for this repository; replace them with your own. The SDK your
+plugin depends on carries its own licence, the Mozilla Public License 2.0.
