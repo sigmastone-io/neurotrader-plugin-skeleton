@@ -1,8 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Sigmastone OÜ
+# SPDX-License-Identifier: MIT-0
+
 [package]
 edition = "2024"
 name = "neurotrader-plugin-skeleton"
 version = "0.1.0"
 description = "A starting point for a NeuroTrader algorithm plugin."
+license = "MIT-0"
+repository = "https://github.com/sigmastone-io/neurotrader-plugin-skeleton"
 
 [dependencies]
 serde_json = "1.0.154"
@@ -13,7 +18,7 @@ version = "1.0.229"
 
 [dependencies.neurotrader-sdk]
 branch = "dev"
-git = "ssh://git@github.com/sigmastone-io/neurotrader-sdk.git"
+git = "https://github.com/sigmastone-io/neurotrader-sdk.git"
 
 [lib]
 name = "neurotrader_plugin_skeleton"
