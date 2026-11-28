@@ -154,7 +154,7 @@ dependencies = [
 [[package]]
 name = "id-type"
 version = "0.1.0"
-source = "git+ssh://git@github.com/sigmastone-io/id-type.git?branch=dev#43912e0ede084cd37d11014696b2254260a0c433"
+source = "git+https://github.com/sigmastone-io/id-type.git?branch=dev#032d03dec0b9e11223df6f9740b15092aece7e62"
 dependencies = [
  "serde",
  "uuid",
@@ -198,7 +198,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 [[package]]
 name = "neurotrader-market-data"
 version = "0.0.1"
-source = "git+ssh://git@github.com/sigmastone-io/neurotrader-market-data.git?branch=dev#36e965c083b20399a9e33ad7368eb6a0b86e29fb"
+source = "git+https://github.com/sigmastone-io/neurotrader-market-data.git?branch=dev#b288f15c4a48363e27f49c5aabec90a45b9a539e"
 dependencies = [
  "id-type",
  "serde",
@@ -218,7 +218,7 @@ dependencies = [
 [[package]]
 name = "neurotrader-sdk"
 version = "0.1.0"
-source = "git+ssh://git@github.com/sigmastone-io/neurotrader-sdk.git?branch=dev#352ba1900ee9529e27f10f4eb85a2d91b33e97fa"
+source = "git+https://github.com/sigmastone-io/neurotrader-sdk.git?branch=dev#37ad16201f2338804af9c9048b730073013fb502"
 dependencies = [
  "chrono",
  "dyn-clone",
