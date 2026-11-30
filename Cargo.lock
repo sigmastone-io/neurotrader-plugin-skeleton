@@ -198,7 +198,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 [[package]]
 name = "neurotrader-market-data"
 version = "0.0.1"
-source = "git+https://github.com/sigmastone-io/neurotrader-market-data.git?branch=dev#b288f15c4a48363e27f49c5aabec90a45b9a539e"
+source = "git+https://github.com/sigmastone-io/neurotrader-market-data.git?branch=dev#88304ce9896acaddaf482cfe286e13e85250e87f"
 dependencies = [
  "id-type",
  "serde",
