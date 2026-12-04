@@ -218,7 +218,7 @@ dependencies = [
 [[package]]
 name = "neurotrader-sdk"
 version = "0.1.0"
-source = "git+https://github.com/sigmastone-io/neurotrader-sdk.git?branch=dev#37ad16201f2338804af9c9048b730073013fb502"
+source = "git+https://github.com/sigmastone-io/neurotrader-sdk.git?branch=dev#2711a7d34f3ad569d5f359518eb61f23f86c756a"
 dependencies = [
  "chrono",
  "dyn-clone",
