@@ -5,8 +5,9 @@
 //!
 //! Deliberately a simple rule, because the point of this file is the *shape* rather than the
 //! strategy. Between them, the methods below use every hook an algorithm has: a parameter object
-//! with a schema, a refusal, a declared indicator resolved to a handle, an order, and a piece of
-//! state that has to survive a pause.
+//! with a schema and a range for each number, a declared instrument slot its ticker is assigned to,
+//! a declared indicator resolved to a handle, an order, and a piece of state that has to survive a
+//! pause.
 
 use std::collections::{HashMap, HashSet};
 
@@ -24,6 +25,9 @@ use serde_json::{Value, json};
 /// run's indicator file carries, and what a chart will label the line. They must agree, so they are
 /// written once.
 const TREND: &str = "trend";
+
+/// The key of the one instrument this algorithm takes.
+const TRADED: &str = "traded";
 
 /// Headroom left off a buy.
 ///
@@ -114,8 +118,9 @@ impl TrendAlgorithm {
                         "type": "integer",
                         "title": "Period",
                         "description": "Window of the moving average, in candles",
-                        "minimum": 2,
                         "default": 20,
+                        "minimum": 2,
+                        "maximum": 200,
                         "ui:widget": "spinbox",
                         "ui:step": 1
                     }
@@ -123,6 +128,7 @@ impl TrendAlgorithm {
                 "required": ["period"]
             })),
             indicators: Some(declaration(Parameters::default())),
+            slots: Some(slots()),
         }
     }
 
@@ -138,6 +144,16 @@ impl TrendAlgorithm {
     pub fn id() -> AlgorithmId {
         "9c1f0a52-4d3b-4e77-9a10-2f6b8c5d1e40".into()
     }
+}
+
+/// The instruments this algorithm takes: one, which it reads and trades, and of which it requires
+/// nothing. A requirement goes on either side: `.base(Requirement::class(AssetType::Crypto))` for any
+/// crypto asset, `.quote(Requirement::asset(id, "EUR", "Euro"))` for an instrument priced in the euro.
+///
+/// Declared rather than counted in `validate`, so that the engine's catalog of algorithms says what
+/// this one takes, and so that a set of tickers is refused in the same words by every algorithm.
+fn slots() -> Slots {
+    Slots::new(vec![Slot::new(TRADED, Role::Traded)])
 }
 
 /// The indicator declaration for one set of parameters.
@@ -190,16 +206,11 @@ impl Adapter for TrendAlgorithm {
     /// first candle.
     ///
     /// The period itself is not checked here: the declaration is validated against the indicator
-    /// registry, which already knows what an `sma` will accept. What is left is what only this
-    /// algorithm has an opinion about.
+    /// registry, which already knows what an `sma` will accept. The tickers are the slots' to judge:
+    /// [`Slots::assign`] refuses a set that does not fill every slot within its requirements, in a
+    /// sentence that names the algorithm, the slot and the ticker.
     fn validate(&self, tickers: Vec<Ticker>) -> Result<(), AlgorithmError> {
-        if tickers.len() != 1 {
-            return Err(AlgorithmError::ValidationError(format!(
-                "Trend trades exactly one pair, but it was given {}.",
-                tickers.len()
-            )));
-        }
-        Ok(())
+        slots().assign(&self.definition.name, &tickers).map(|_| ())
     }
 
     /// Everything to do before the first candle.
@@ -208,9 +219,10 @@ impl Adapter for TrendAlgorithm {
     /// already built the set by the time this is called, which is the whole reason `initialize` is
     /// provided and this is the half an author writes.
     fn setup(&mut self, tickers: Vec<Ticker>) -> Result<(), AlgorithmError> {
-        let Some(ticker) = tickers.first() else {
-            return Err(AlgorithmError::ValidationError("Trend was given no pair to trade.".to_owned()));
-        };
+        // The tickers in slot order: the one for `traded` is first, wherever it stood in what the
+        // engine handed over.
+        let assigned = slots().assign(&self.definition.name, &tickers)?;
+        let ticker = &assigned[0];
         self.pair = Some((*ticker.id(), *ticker.base(), *ticker.quote()));
         self.trend = self.indicators.handle(TREND);
         self.state = State::default();
