@@ -129,6 +129,7 @@ impl TrendAlgorithm {
             })),
             indicators: Some(declaration(Parameters::default())),
             slots: Some(slots()),
+            host_indicators: false,
         }
     }
 
