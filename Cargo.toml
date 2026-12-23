@@ -16,9 +16,13 @@ serde_json = "1.0.154"
 features = ["derive"]
 version = "1.0.229"
 
+# The SDK is named by commit, not by branch. Every installed Build Agent starts a new project from
+# this file as it stands on `dev`, and an engine loads only a plugin built against the ABI version
+# it reads. This is the commit the released engine was built with (ABI version 2). It moves when a
+# release reads a later one, in the same change as the example.
 [dependencies.neurotrader-sdk]
-branch = "dev"
 git = "https://github.com/sigmastone-io/neurotrader-sdk.git"
+rev = "f512d7f803d45eee4b7137b96274a1e086dd6ad8"
 
 [lib]
 name = "neurotrader_plugin_skeleton"
