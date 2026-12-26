@@ -18,11 +18,12 @@ version = "1.0.229"
 
 # The SDK is named by commit, not by branch. Every installed Build Agent starts a new project from
 # this file as it stands on `dev`, and an engine loads only a plugin built against the ABI version
-# it reads. This is the commit the released engine was built with (ABI version 3). It moves when a
-# release reads a later one, in the same change as the example.
+# it reads. This is the commit the engine is built with (ABI version 3): the engine of the `dev`
+# branch since 2026-12-26, when the release that read version 2 was retired. It moves when a release
+# reads a later one, in the same change as the example.
 [dependencies.neurotrader-sdk]
 git = "https://github.com/sigmastone-io/neurotrader-sdk.git"
-rev = "f807412d74a46386691edd93a93ba6a19811a531"
+rev = "f79113bda5f011d39c33d7893796196bb9f83f88"
 
 [lib]
 name = "neurotrader_plugin_skeleton"
