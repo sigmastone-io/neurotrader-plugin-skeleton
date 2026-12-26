@@ -11,7 +11,7 @@ register the path with a running engine.
 | File | What it is for |
 |---|---|
 | `src/lib.rs` | The `export_algorithms!` invocation. This is the entire FFI. |
-| `src/trend.rs` | The example algorithm, written to use every hook once. |
+| `src/trend.rs` | The example algorithm, written to use every hook once, with tests of how it sizes an order. |
 | `Cargo.toml` | `crate-type = ["cdylib"]`, and the reason `panic = "abort"` must not be set. |
 
 ## Building
@@ -52,6 +52,51 @@ document naming what you want; the SDK builds them, feeds them, saves them acros
 you values by handle. The engine never learns what a moving average is, and neither does your `step`.
 Warm-up belongs to the indicator: a value is `NaN` until its window is full, never `0.0`, which would
 be a plausible reading.
+
+### Exact amounts and the rules of an instrument
+
+A price, a quantity and a balance are a `Decimal`: the number as the venue wrote it, with no binary
+rounding. An indicator is an `f64`, because it is a statistic and nothing is settled in it. A candle
+therefore gives its close both ways, and the example uses both:
+
+```rust
+// The decision compares two statistics.
+let above = candle.close_f64() > average;
+// The order is sized at the price the venue wrote.
+let price = candle.close();
+```
+
+Keep to that split in your own strategy. Decide in `f64` if you like, and build every amount that
+goes into an order from decimals. A quantity that passed through `f64` arithmetic is slightly off
+the venue's grid, and the broker refuses it.
+
+A venue also publishes what it allows in an order of each instrument: the tick a price sits on, the
+step a quantity sits on, and the smallest order it takes. The engine hands these to your algorithm
+through `Adapter::rules`, before `setup`, and its broker holds every order to them, in a backtest as
+at the venue. The example keeps them and lets them size its orders:
+
+```rust
+fn rules(&mut self, rules: &HashMap<TickerId, InstrumentRules>) {
+    self.rules = rules.clone();
+}
+```
+
+| You want | You call |
+|---|---|
+| The most this cash buys | `rules.affordable(cash, price)` |
+| The most of this balance an order can sell | `rules.sellable(balance, price)` |
+| A computed level as a price on the tick | `rules.price(value, Rounding::Down)` |
+| A quantity floored to the step | `rules.floor_quantity(quantity)` |
+
+Each returns a `Result`, whose error says that the rules have no tick or no step, or that the
+arithmetic overflowed. `affordable` and `sellable` answer `Ok(None)` when the result is under the
+venue's minimums, which is a crossing without an order and not an error. An instrument the venue published nothing for has no
+entry in the map; the example then floors a quantity to eight decimal places, which is what the
+engine holds an amount to. `purchase` and `sale` in `src/trend.rs` are the two cases side by side,
+and the tests at the end of that file show what each returns.
+
+Floor a quantity, and never round it to nearest: an order rounded up can cost more than the cash it
+was sized from.
 
 ### Publishing more than one algorithm
 

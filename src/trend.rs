@@ -6,8 +6,16 @@
 //! Deliberately a simple rule, because the point of this file is the *shape* rather than the
 //! strategy. Between them, the methods below use every hook an algorithm has: a parameter object
 //! with a schema and a range for each number, a declared instrument slot its ticker is assigned to,
-//! a declared indicator resolved to a handle, an order, and a piece of state that has to survive a
-//! pause.
+//! a declared indicator resolved to a handle, the rules of its instrument, an order sized by them, and
+//! a piece of state that has to survive a pause.
+//!
+//! # Two kinds of number
+//!
+//! A price, a quantity and a balance are a [`Decimal`]: the number as the venue wrote it, which an
+//! order must carry exactly. An indicator is an `f64`, because it is a statistic and nothing is
+//! settled in it. The rule decides in `f64` (is the close above the average?) and the order is sized
+//! in decimals (how much does this cash buy at this price?). A candle gives its close both ways for
+//! that reason: [`OHLC::close`] and [`OHLC::close_f64`].
 
 use std::collections::{HashMap, HashSet};
 
@@ -34,9 +42,18 @@ const TRADED: &str = "traded";
 /// An order is sized from the close of the candle it is decided on and fills at the *open* of the
 /// next one. A buy sized to the last cent is rejected outright if the market gapped up in between,
 /// rather than trimmed to fit, so a little is left behind on purpose.
-const SAFETY_MARGIN: f64 = 0.01;
+///
+/// A hundredth, which leaves 0.99 of the cash for the order. Written as an integer and a scale, so
+/// that it is exactly 0.99 and not the nearest `f64` to it.
+fn committed() -> Decimal {
+    Decimal::new(99, 2)
+}
 
-const COMMITTED: f64 = 1.0 - SAFETY_MARGIN;
+/// The decimal places a quantity is held to on an instrument whose venue published no step.
+///
+/// The engine keeps an amount to eight places and floors an order to them, so a quantity floored
+/// here is the quantity the broker records.
+const PLACES: u32 = 8;
 
 /// What the engine will let an operator set.
 ///
@@ -80,6 +97,8 @@ pub struct TrendAlgorithm {
     trend: Option<Handle>,
     /// The pair this instance trades and the two assets it moves. Resolved by `setup`.
     pair: Option<(TickerId, AssetId, AssetId)>,
+    /// What the venue allows in an order, per ticker. Supplied through `rules` before `setup`.
+    rules: HashMap<TickerId, InstrumentRules>,
     state: State,
     definition: Definition,
 }
@@ -99,6 +118,7 @@ impl TrendAlgorithm {
             indicators: IndicatorSet::default(),
             trend: None,
             pair: None,
+            rules: HashMap::new(),
             state: State::default(),
             definition: Self::definition(),
         }
@@ -179,6 +199,37 @@ fn declaration(parameters: Parameters) -> Value {
     })
 }
 
+/// The quantity one order buys with `cash` at `price`, or `None` where that is nothing the venue
+/// takes.
+///
+/// Where the venue published a step, [`InstrumentRules::affordable`] answers: the largest multiple of
+/// the step the cash pays for, or nothing when that is under the venue's minimums. An instrument
+/// without a step is floored to the places the engine holds an amount to.
+///
+/// A quantity is always floored and never rounded to nearest, so that an order never costs more than
+/// the cash it was sized from.
+fn purchase(rules: &InstrumentRules, cash: Decimal, price: Decimal) -> Option<Decimal> {
+    let budget = cash.checked_mul(committed())?;
+    if rules.quantity_step.is_some() {
+        return rules.affordable(budget, price).ok().flatten();
+    }
+    let quantity = budget.checked_div(price)?.round_to(PLACES, Rounding::Down);
+    quantity.is_positive().then_some(quantity)
+}
+
+/// The quantity one order sells of `held` at `price`, or `None` where what is held is nothing, or
+/// dust the venue will not take.
+///
+/// This is "sell everything". [`InstrumentRules::sellable`] floors the balance to the step, and what
+/// is left under one step stays in the account. An instrument without a step sells the balance as it
+/// is.
+fn sale(rules: &InstrumentRules, held: Decimal, price: Decimal) -> Option<Decimal> {
+    if rules.quantity_step.is_some() {
+        return rules.sellable(held, price).ok().flatten();
+    }
+    held.is_positive().then_some(held)
+}
+
 impl Adapter for TrendAlgorithm {
     fn definition(&self) -> &Definition {
         &self.definition
@@ -201,6 +252,16 @@ impl Adapter for TrendAlgorithm {
 
     fn indicator_set_mut(&mut self) -> Option<&mut IndicatorSet> {
         Some(&mut self.indicators)
+    }
+
+    /// What the venue allows in an order of each instrument: the tick a price sits on, the step a
+    /// quantity sits on, and the smallest order it takes.
+    ///
+    /// The engine supplies these before `setup`, and its broker holds every order to them, in a
+    /// backtest as at the venue. Keeping them is what lets `step` send an order the broker accepts. An
+    /// instrument the venue published nothing for has no entry.
+    fn rules(&mut self, rules: &HashMap<TickerId, InstrumentRules>) {
+        self.rules = rules.clone();
     }
 
     /// Refuse a configuration this strategy cannot trade, before the run starts rather than on the
@@ -247,15 +308,17 @@ impl Adapter for TrendAlgorithm {
         };
 
         let average = self.indicators.value(handle);
+        // The close as the venue wrote it. Every quantity below is sized at this price.
         let price = candle.close();
         // Warm-up is the indicator's: it reports `NaN` until its window is full, never `0.0`, which
         // would be a plausible reading. Testing for finiteness rather than counting candles means the
         // algorithm does not have to know the period it asked for.
-        if !average.is_finite() || !price.is_finite() || price <= 0.0 {
+        if !average.is_finite() || !price.is_positive() {
             return vec![];
         }
 
-        let above = price > average;
+        // The decision is a comparison of two statistics, so it reads the close as an `f64`.
+        let above = candle.close_f64() > average;
         // Recorded before anything else can return early, so that a crossing is never seen twice.
         let crossed = match self.state.above.replace(above) {
             Some(previous) => previous != above,
@@ -274,22 +337,26 @@ impl Adapter for TrendAlgorithm {
             return vec![];
         }
 
+        let none = InstrumentRules::none();
+        let rules = self.rules.get(&ticker).unwrap_or(&none);
         let (side, quantity) = if above {
             let cash = holdings.get(&quote).cloned().unwrap_or_default().free();
-            (OrderSide::Buy, cash * COMMITTED / price)
+            (OrderSide::Buy, purchase(rules, cash, price))
         } else {
             // Out of the whole position. There is nothing to short, so a downward crossing with
             // nothing held is simply not a trade.
-            (OrderSide::Sell, holdings.get(&base).cloned().unwrap_or_default().free())
+            let held = holdings.get(&base).cloned().unwrap_or_default().free();
+            (OrderSide::Sell, sale(rules, held, price))
         };
-        if !quantity.is_finite() || quantity <= 0.0 {
+        // Nothing to trade, or less than the venue takes: the crossing passes without an order.
+        let Some(quantity) = quantity else {
             return vec![];
-        }
+        };
 
         tracing::debug!(
             target: targets::ALGORITHM,
-            "Trend: {:?} {} of {} at ~{} (price {:.6} vs average {:.6}).",
-            side, quantity, ticker, price, price, average
+            "Trend: {:?} {} of {} at ~{} (average {:.6}).",
+            side, quantity, ticker, price, average
         );
         vec![Action::SubmitOrder {
             // Left at the default: the host stamps the real instance id on everything this returned.
@@ -310,5 +377,51 @@ impl Adapter for TrendAlgorithm {
         self.state =
             serde_json::from_value(state.clone()).map_err(|error| AlgorithmError::InvalidParameters("Trend".to_owned(), error.to_string()))?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn d(text: &str) -> Decimal {
+        text.parse().expect("a decimal")
+    }
+
+    /// The rules of a pair like BTCEUR: a cent, a hundred-thousandth of a coin, at least five euros.
+    fn rules() -> InstrumentRules {
+        InstrumentRules {
+            price_tick: Some(d("0.01")),
+            quantity_step: Some(d("0.00001")),
+            quantity_min: Some(d("0.00001")),
+            notional_min: Some(d("5")),
+            ..InstrumentRules::none()
+        }
+    }
+
+    #[test]
+    fn a_purchase_is_floored_to_the_step_and_held_to_the_minimum() {
+        // 0.99 of 1000 is 990, which pays for 0.0198 at 50000 and not a step more.
+        assert_eq!(purchase(&rules(), d("1000"), d("50000")), Some(d("0.0198")));
+        // 0.99 of 1000 at 70000.07 is 0.014142...: floored, never rounded up.
+        assert_eq!(purchase(&rules(), d("1000"), d("70000.07")), Some(d("0.01414")));
+        // Three euros buy less than the venue's smallest order.
+        assert_eq!(purchase(&rules(), d("3"), d("50000")), None);
+    }
+
+    #[test]
+    fn a_sale_leaves_what_is_under_one_step_and_refuses_dust() {
+        assert_eq!(sale(&rules(), d("0.123456789"), d("50000")), Some(d("0.12345")));
+        // 0.00009 at 50000 is 4.50, under the smallest order.
+        assert_eq!(sale(&rules(), d("0.00009"), d("50000")), None);
+        assert_eq!(sale(&rules(), Decimal::ZERO, d("50000")), None);
+    }
+
+    #[test]
+    fn an_instrument_without_rules_is_held_to_eight_places() {
+        let none = InstrumentRules::none();
+        assert_eq!(purchase(&none, d("1000"), d("70000.07")), Some(d("0.01414284")));
+        assert_eq!(sale(&none, d("0.123456789"), d("50000")), Some(d("0.123456789")));
+        assert_eq!(sale(&none, Decimal::ZERO, d("50000")), None);
     }
 }
