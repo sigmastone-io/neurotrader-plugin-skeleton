@@ -7,11 +7,10 @@ name: Organization name
 # is free for anyone to claim, and once claimed, a build that still names it would fetch someone
 # else's code or image. Fail on any such reference in a file a build reads; prose may keep old links.
 
+# A push to this repository, and nothing else: a pull request from a fork starts no job.
 on:
   push:
-    branches: [ "dev" ]
-  pull_request:
-    branches: [ "dev" ]
+  workflow_dispatch:
 
 jobs:
   guard:
