@@ -1,10 +1,17 @@
-# NeuroTrader plugin skeleton
+# Neurotrader plugin skeleton
 
-A starting point for a NeuroTrader algorithm plugin: a `cdylib` that implements one algorithm and
-exports the symbols the engine loads it through.
+This repository is a starting point for a trading algorithm that you write in Rust and run in
+Neurotrader. Neurotrader is a desktop application that tests trading algorithms on historical
+market data and runs them on a live market. An algorithm that does not come with the application
+is added to it as a plugin, which is a library that Neurotrader loads. The repository holds one
+complete plugin. It is a `cdylib` that implements one example algorithm and exports the symbols
+that Neurotrader loads it through. The part of Neurotrader that loads and runs a plugin is called
+the engine on this page.
 
 Copy this crate, replace `src/trend.rs` with your strategy, give it a fresh id, build it, and
-register the path with a running engine.
+register the path with a running engine. The **New Algorithm** dialog of Neurotrader starts a
+project from these same files, so you need this repository only when you want to start outside the
+application.
 
 ## What is actually in here
 
@@ -152,6 +159,33 @@ library is, reads its manifest, and loads it at every startup from that same pat
 The practical consequence is that the iteration loop is **rebuild in place, then restart the
 engine.** A loaded library is never unloaded — `dlclose` while an instance is alive is a crash — so
 a rebuilt plugin is picked up by the next start. You do not re-register it and do not need to.
+
+## Related repositories and help
+
+The skeleton is built on [neurotrader-sdk](https://github.com/sigmastone-io/neurotrader-sdk), the
+Rust SDK for Neurotrader algorithms, and the README of the SDK is the reference for everything
+that the example uses. `Cargo.toml` names the SDK by commit, because Neurotrader loads only a
+plugin that was built for the version of the plugin interface it reads. For an algorithm in C++,
+start from
+[neurotrader-plugin-skeleton-cpp](https://github.com/sigmastone-io/neurotrader-plugin-skeleton-cpp).
+An algorithm in Python needs no skeleton, and
+[neurotrader-sdk-python](https://github.com/sigmastone-io/neurotrader-sdk-python) shows how to
+write one.
+
+The documentation of Neurotrader is at <https://docs.neurotrader.sigmastone.io>. The tutorial
+[First plugin](https://docs.neurotrader.sigmastone.io/tutorials/first-plugin/) takes you from this
+skeleton to an algorithm that runs in a simulation, and
+[Plugin upload](https://docs.neurotrader.sigmastone.io/guides/plugin-upload/) describes the
+**Algorithms** page of the application, where a plugin is added, built and removed.
+
+If you find a defect in the skeleton, open an issue at
+<https://github.com/sigmastone-io/neurotrader-plugin-skeleton/issues>. A question about the
+application itself goes to support@sigmastone.io. Do not report a security problem in an issue,
+because an issue is public. [SECURITY.md](.github/SECURITY.md) describes how to report one in
+private. [CONTRIBUTING.md](.github/CONTRIBUTING.md) says how to propose a change. At present we
+take proposals as issues, and we do not yet merge pull requests from outside Sigmastone. These
+files and the [code of conduct](.github/CODE_OF_CONDUCT.md) are in the folder `.github`, which
+describes this repository and is not part of a plugin. Delete the folder in your copy.
 
 ## Licence
 
