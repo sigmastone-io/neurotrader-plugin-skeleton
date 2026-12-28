@@ -160,13 +160,29 @@ The practical consequence is that the iteration loop is **rebuild in place, then
 engine.** A loaded library is never unloaded — `dlclose` while an instance is alive is a crash — so
 a rebuilt plugin is picked up by the next start. You do not re-register it and do not need to.
 
+## SDK version
+
+The file `Cargo.toml` names one release of the SDK by its tag. The skeleton names the release
+0.1.0-beta.6.
+
+A release of the SDK has the version of the release of Neurotrader that it is made for, so the SDK
+0.1.0-beta.6 is for Neurotrader 0.1.0-beta.6. Neurotrader loads a plugin only if the plugin was
+built with the SDK of the same release. If the versions differ, Neurotrader refuses the plugin, and
+the message names both versions. When you update Neurotrader, move your project to the release of
+the SDK with the same version. To do so, replace the tag in `Cargo.toml` with the tag of that
+release, and build the plugin again. If the compiler then reports errors in your code, the
+[changelog of the SDK](https://github.com/sigmastone-io/neurotrader-sdk/blob/dev/CHANGELOG.md) says
+what changed.
+
+The SDK can be released again before the next release of Neurotrader, for example to correct its
+documentation. Such a release has one more number, as in 0.1.0-beta.6.1, and Neurotrader
+0.1.0-beta.6 loads the plugins that were built with it.
+
 ## Related repositories and help
 
 The skeleton is built on [neurotrader-sdk](https://github.com/sigmastone-io/neurotrader-sdk), the
 Rust SDK for Neurotrader algorithms, and the README of the SDK is the reference for everything
-that the example uses. `Cargo.toml` names the SDK by commit, because Neurotrader loads only a
-plugin that was built for the version of the plugin interface it reads. For an algorithm in C++,
-start from
+that the example uses. For an algorithm in C++, start from
 [neurotrader-plugin-skeleton-cpp](https://github.com/sigmastone-io/neurotrader-plugin-skeleton-cpp).
 An algorithm in Python needs no skeleton, and
 [neurotrader-sdk-python](https://github.com/sigmastone-io/neurotrader-sdk-python) shows how to
