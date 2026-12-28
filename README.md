@@ -163,20 +163,21 @@ a rebuilt plugin is picked up by the next start. You do not re-register it and d
 ## SDK version
 
 The file `Cargo.toml` names one release of the SDK by its tag. The skeleton names the release
-0.1.0-beta.6.
+0.1.0-beta.6.1.
 
 A release of the SDK has the version of the release of Neurotrader that it is made for, so the SDK
-0.1.0-beta.6 is for Neurotrader 0.1.0-beta.6. Neurotrader loads a plugin only if the plugin was
+0.1.0-beta.6 is for Neurotrader 0.1.0-beta.6. If the SDK is released again for the same Neurotrader,
+for example to correct its documentation, the version gets one more number at its end. The SDK
+0.1.0-beta.6.1 is such a release, and Neurotrader 0.1.0-beta.6 loads the plugins that were built with
+either of the two.
+
+Neurotrader loads a plugin only if the plugin was
 built with the SDK of the same release. If the versions differ, Neurotrader refuses the plugin, and
 the message names both versions. When you update Neurotrader, move your project to the release of
-the SDK with the same version. To do so, replace the tag in `Cargo.toml` with the tag of that
+the SDK that is made for it. To do so, replace the tag in `Cargo.toml` with the tag of that
 release, and build the plugin again. If the compiler then reports errors in your code, the
 [changelog of the SDK](https://github.com/sigmastone-io/neurotrader-sdk/blob/dev/CHANGELOG.md) says
 what changed.
-
-The SDK can be released again before the next release of Neurotrader, for example to correct its
-documentation. Such a release has one more number, as in 0.1.0-beta.6.1, and Neurotrader
-0.1.0-beta.6 loads the plugins that were built with it.
 
 ## Related repositories and help
 

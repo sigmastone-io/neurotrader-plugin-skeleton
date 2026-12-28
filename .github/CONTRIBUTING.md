@@ -90,7 +90,7 @@ dependency makes the starting point larger for every author, and a proposal to a
 be declined.
 
 The skeleton is released together with the SDK, under the same version and with a tag such as
-`v0.1.0-beta.6`. An installed Neurotrader starts a new project from the tag of its own release, so a
+`v0.1.0-beta.6.1`. An installed Neurotrader starts a new project from one of these tags, so a
 change that is merged into `dev` reaches users with the next release. Neurotrader 0.1.0-beta.5 and
 earlier start a new project from the branch `dev`. The skeleton on this branch can no longer be used
 with them.

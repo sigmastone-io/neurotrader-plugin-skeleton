@@ -21,7 +21,7 @@ version = "1.0.229"
 # release. When you update Neurotrader, write its version here and build the plugin again.
 [dependencies.neurotrader-sdk]
 git = "https://github.com/sigmastone-io/neurotrader-sdk.git"
-tag = "v0.1.0-beta.6"
+tag = "v0.1.0-beta.6.1"
 
 [lib]
 name = "neurotrader_plugin_skeleton"
