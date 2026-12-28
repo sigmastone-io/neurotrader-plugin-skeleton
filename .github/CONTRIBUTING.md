@@ -44,7 +44,7 @@ A change is made on a branch that starts from `dev`, and it reaches `dev` throug
 `dev` is the default branch and the only one that lasts.
 
 The first line of a commit message says what the commit does, as a sentence without a full stop,
-for example "Name the SDK commit the engine is built with". A message is written in ASCII. It
+for example "Name the SDK release the engine is built with". A message is written in ASCII. It
 therefore uses the hyphen and straight quotes, and no typographic dashes. Each commit has one
 author and is signed off with `git commit -s`, which adds a `Signed-off-by` line with the name and
 the address of the author. A commit carries no `Co-Authored-By` line.
@@ -89,12 +89,14 @@ of the SDK once, and the tests of that example. A second example, a helper libra
 dependency makes the starting point larger for every author, and a proposal to add one will usually
 be declined.
 
-Neurotrader starts a new project from the branch `dev` of this repository, as that branch stands
-at the moment the user asks for the project. A change that is merged here therefore reaches every
-installed Neurotrader at once. For that reason the SDK is named by commit in `Cargo.toml`. The
-commit is the one that the released Neurotrader is built with, and it moves only together with a
-release. A proposal to move it, or to use a function of the SDK that a released Neurotrader does
-not have yet, has to wait for that release.
+The skeleton is released together with the SDK, under the same version and with a tag such as
+`v0.1.0-beta.6`. An installed Neurotrader starts a new project from the tag of its own release, so a
+change that is merged into `dev` reaches users with the next release. Neurotrader 0.1.0-beta.5 and
+earlier start a new project from the branch `dev`. The skeleton on this branch can no longer be used
+with them.
+
+`Cargo.toml` names the release of the SDK that has the same version. It moves to the next release
+only once the SDK has that tag, because the skeleton cannot be built before.
 
 A new project keeps every file of this repository except `README.md` and the folder `.github`.
 Files that describe the repository and not a plugin, such as this page, therefore belong in
